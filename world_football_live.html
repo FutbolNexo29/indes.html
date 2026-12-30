@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WORLD FOOTBALL LIVE</title>
+<style>
+:root{color-scheme:dark;--bg:#07111f;--panel:#101f33;--line:#233852;--text:#f4f7fb;--muted:#9db0c8;--green:#39d98a}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top right,#12345a 0,#07111f 45%);color:var(--text);font:16px/1.5 Arial,sans-serif}
+header{padding:34px 6vw 24px;border-bottom:1px solid var(--line)}.tag{color:var(--green);font-weight:bold;letter-spacing:2px;font-size:12px}
+h1{font-size:clamp(30px,6vw,54px);margin:8px 0}.sub{color:var(--muted);max-width:700px}
+main{max-width:1100px;margin:auto;padding:24px 20px}.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:18px}
+button{background:var(--panel);border:1px solid var(--line);color:var(--text);padding:10px 15px;border-radius:999px;cursor:pointer}button.active{background:var(--green);color:#062015;border-color:var(--green);font-weight:bold}
+#status{color:var(--muted);font-size:13px;margin-left:auto}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+article{background:linear-gradient(145deg,#12243a,#0d1a2b);border:1px solid var(--line);border-radius:16px;padding:18px;min-height:150px}
+.category{font-size:11px;color:var(--green);font-weight:bold;text-transform:uppercase;letter-spacing:1px}
+article h2{font-size:18px;line-height:1.35;margin:9px 0 14px}article a{color:var(--text);text-decoration:none}article a:hover{color:var(--green)}.source{font-size:12px;color:var(--muted)}
+footer{color:var(--muted);font-size:12px;padding:30px 6vw;text-align:center}
+</style>
+</head>
+<body>
+<header><div class="tag">THE WORLD OF FOOTBALL · LIVE</div><h1>WORLD FOOTBALL LIVE ⚽</h1><p class="sub">Noticias de fútbol de todo el mundo, reunidas en un solo lugar. Los titulares se intentan actualizar automáticamente cada minuto.</p></header>
+<main><div class="bar" id="filters">
+<button class="active" data-filter="all">Todas</button><button data-filter="world">Internacional</button><button data-filter="europe">Europa</button><button data-filter="america">América</button><button data-filter="transfer">Fichajes</button>
+<span id="status">Conectando con las noticias…</span></div><section class="grid" id="news"></section></main>
+<footer>WORLD FOOTBALL LIVE · Sitio informativo independiente. Las noticias enlazan a sus medios originales. La actualización depende de que las fuentes estén disponibles.</footer>
+<script>
+const feeds=[
+["BBC Sport","https://feeds.bbci.co.uk/sport/football/rss.xml","world"],
+["ESPN FC","https://www.espn.com/espn/rss/soccer/news","world"],
+["Google News · Fútbol","https://news.google.com/rss/search?q=f%C3%BAtbol&hl=es-419&gl=DO&ceid=DO:es-419","america"],
+["Google News · Europa","https://news.google.com/rss/search?q=football+europe&hl=es&gl=GB&ceid=GB:en","europe"],
+["Google News · Fichajes","https://news.google.com/rss/search?q=fichajes+f%C3%BAtbol&hl=es-419&gl=DO&ceid=DO:es-419","transfer"]
+];
+let items=[],current="all";
+const box=document.getElementById("news"),status=document.getElementById("status");
+function render(){let shown=items.filter(x=>current==="all"||x.category===current||current==="world"&&x.category==="world");box.innerHTML=shown.slice(0,60).map(x=>`<article><div class="category">${x.label}</div><h2><a href="${x.link}" target="_blank" rel="noopener">${x.title}</a></h2><div class="source">${x.source}</div></article>`).join("")||"<p>No hay noticias disponibles ahora mismo. Pulsa Actualizar en un minuto.</p>"}
+async function load(){status.textContent="Actualizando…";let fresh=[];for(const [name,url,cat] of feeds){try{const api="https://api.rss2json.com/v1/api.json?rss_url="+encodeURIComponent(url);const r=await fetch(api);const j=await r.json();if(j.status==="ok")for(const a of j.items||[])fresh.push({title:a.title,link:a.link,source:name,category:cat,label:cat==="transfer"?"Fichajes":cat==="europe"?"Europa":cat==="america"?"América":"Fútbol internacional"});}catch(e){}}
+if(fresh.length){items=fresh;render();status.textContent="Actualizado: "+new Date().toLocaleTimeString("es-DO");}else{status.textContent="No se pudo conectar con las fuentes. Reintentando…";if(!items.length)box.innerHTML="<article><div class='category'>Aviso</div><h2>No se pudieron cargar las noticias.</h2><div class='source'>Comprueba tu conexión o vuelve a intentarlo. Algunas fuentes pueden bloquear la carga automática.</div></article>";}}
+document.querySelectorAll("#filters button").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll("#filters button").forEach(x=>x.classList.remove("active"));b.classList.add("active");current=b.dataset.filter;render()}));
+load();setInterval(load,60000);
+</script></body></html>
